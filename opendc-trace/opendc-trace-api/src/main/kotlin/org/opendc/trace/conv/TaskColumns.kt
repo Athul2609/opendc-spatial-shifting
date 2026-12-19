@@ -98,3 +98,8 @@ public const val TASK_DEADLINE: String = "deadline"
  * The number of fragments associated with this task
  */
 public const val TASK_NUM_FRAGMENTS: String = "num_fragments"
+
+/**
+ * The regions the task may run in (a region restriction). Empty or absent means any region.
+ */
+public const val TASK_ALLOWED_REGIONS: String = "allowed_regions"

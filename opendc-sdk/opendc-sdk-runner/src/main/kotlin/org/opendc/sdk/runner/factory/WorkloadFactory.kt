@@ -163,6 +163,7 @@ public fun TaskSpec.toSimTask(
         if (deadline == NO_DEADLINE) SimTask.NO_DEADLINE else Timestamp.ofEpochMs(deadline.toMs()),
         if (parents.isEmpty()) null else parents,
         if (children.isEmpty()) null else children,
+        if (allowedRegions.isEmpty()) null else allowedRegions.toTypedArray(),
     )
 }
 

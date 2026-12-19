@@ -61,6 +61,8 @@ public val NO_DEADLINE: TimeDelta = TimeDelta.ofMs(-1)
  *   default unit is millisecond: a bare number such as `1000` means 1000 ms.
  * @property parents Identifiers of tasks that must complete before this task may start.
  * @property children Identifiers of tasks that depend on this task.
+ * @property allowedRegions The regions the task may run in (a region restriction), matched against the data centers'
+ *   `region`; empty means any region. Honoured by the region allocation policy.
  */
 @Serializable
 public data class TaskSpec(
@@ -78,6 +80,7 @@ public data class TaskSpec(
     public val deadline: TimeDelta = NO_DEADLINE,
     public val parents: IntArray = EMPTY_INT_ARRAY,
     public val children: IntArray = EMPTY_INT_ARRAY,
+    public val allowedRegions: List<String> = emptyList(),
 ) : Validatable {
     override fun validate(): List<ValidationIssue> =
         buildList {
@@ -102,7 +105,8 @@ public data class TaskSpec(
             deferrable == other.deferrable &&
             deadline == other.deadline &&
             parents.contentEquals(other.parents) &&
-            children.contentEquals(other.children)
+            children.contentEquals(other.children) &&
+            allowedRegions == other.allowedRegions
     }
 
     override fun hashCode(): Int {
@@ -120,6 +124,7 @@ public data class TaskSpec(
         result = 31 * result + deadline.hashCode()
         result = 31 * result + parents.contentHashCode()
         result = 31 * result + children.contentHashCode()
+        result = 31 * result + allowedRegions.hashCode()
         return result
     }
 
@@ -127,5 +132,5 @@ public data class TaskSpec(
         "TaskSpec(id=$id, submissionTime=$submissionTime, duration=$duration, cpuCoreCount=$cpuCoreCount, " +
             "cpuCapacity=$cpuCapacity, memory=$memory, fragments=$fragments, gpuCoreCount=$gpuCoreCount, " +
             "gpuCapacity=$gpuCapacity, gpuMemory=$gpuMemory, deferrable=$deferrable, deadline=$deadline, " +
-            "parents=${parents.contentToString()}, children=${children.contentToString()})"
+            "parents=${parents.contentToString()}, children=${children.contentToString()}, allowedRegions=$allowedRegions)"
 }

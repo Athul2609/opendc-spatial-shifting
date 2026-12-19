@@ -82,6 +82,12 @@ public class FilterScheduler internal constructor(
      */
     private val ranking = HostRanking(filters, blockSize, numHosts)
 
+    /**
+     * The first host in the ranking that passes the filters and has room for [task], or null if none has. It does not
+     * place the task; a [RegionScheduler] uses it to search the hosts of one region.
+     */
+    public fun firstFit(task: SimTask): SimHost? = ranking.firstFit(task)
+
     /** The weights of every host ever ranked, at the index of its [SimHost.id]. */
     private var weightsOf = arrayOfNulls<DoubleArray>(numHosts)
 

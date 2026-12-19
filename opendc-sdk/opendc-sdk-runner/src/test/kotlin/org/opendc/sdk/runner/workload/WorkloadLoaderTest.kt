@@ -81,6 +81,24 @@ class WorkloadLoaderTest {
         }
     }
 
+    @Test
+    fun `Both loaders read the allowed regions of a task`() {
+        val checkpointModelSpec = CheckpointModelSpec()
+        val source = NamedReference("workloadTraces/region_restricted")
+        val path = resourceScope.resolve(source)
+        val loaded =
+            listOf(
+                TraceWorkloadSpec(source = source, sampleFraction = 1.0).loadTrace(path, checkpointModelSpec).toList(),
+                EfficientTraceWorkloadSpec(source = source, sampleFraction = 1.0).loadTrace(path, checkpointModelSpec).toList(),
+            )
+
+        for (tasks in loaded) {
+            val regions = tasks.associate { it.id to it.allowedRegions?.toSet() }
+            // Task 1 has no restriction (a null list), 10 may only run in NL, 100 in NL or DE
+            assertEquals(mapOf(1 to null, 10 to setOf("NL"), 100 to setOf("NL", "DE")), regions)
+        }
+    }
+
     /**
      * Verify that [tasks] is sorted by submission time, as the replayer relies on this ordering.
      */

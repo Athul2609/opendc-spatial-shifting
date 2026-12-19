@@ -26,15 +26,21 @@ import org.opendc.sdk.model.scheduler.AllocationPolicySpec
 import org.opendc.sdk.model.scheduler.ComputeHostFilterSpec
 import org.opendc.sdk.model.scheduler.CoreRamWeigherSpec
 import org.opendc.sdk.model.scheduler.DifferentHostFilterSpec
+import org.opendc.sdk.model.scheduler.DurationCarbonScorerSpec
 import org.opendc.sdk.model.scheduler.FilterAllocationPolicySpec
+import org.opendc.sdk.model.scheduler.GreedyCarbonScorerSpec
 import org.opendc.sdk.model.scheduler.HostFilterSpec
 import org.opendc.sdk.model.scheduler.HostWeigherSpec
 import org.opendc.sdk.model.scheduler.InstanceCountFilterSpec
 import org.opendc.sdk.model.scheduler.InstanceCountWeigherSpec
+import org.opendc.sdk.model.scheduler.PlacementNoiseSpec
 import org.opendc.sdk.model.scheduler.PrefabAllocationPolicySpec
 import org.opendc.sdk.model.scheduler.RamFilterSpec
 import org.opendc.sdk.model.scheduler.RamWeigherSpec
+import org.opendc.sdk.model.scheduler.RandomOrderScorerSpec
+import org.opendc.sdk.model.scheduler.RegionAllocationPolicySpec
 import org.opendc.sdk.model.scheduler.SameHostFilterSpec
+import org.opendc.sdk.model.scheduler.TaskScorerSpec
 import org.opendc.sdk.model.scheduler.TimeshiftSpec
 import org.opendc.sdk.model.scheduler.VCpuCapacityFilterSpec
 import org.opendc.sdk.model.scheduler.VCpuCapacityWeigherSpec
@@ -44,7 +50,9 @@ import org.opendc.sdk.model.scheduler.VGpuFilterSpec
 import org.opendc.sdk.model.scheduler.VGpuWeigherSpec
 import org.opendc.simulator.compute.scheduler.ComputeScheduler
 import org.opendc.simulator.compute.scheduler.FilterScheduler
+import org.opendc.simulator.compute.scheduler.RegionScheduler
 import org.opendc.simulator.compute.scheduler.filters.ComputeFilter
+import org.opendc.simulator.compute.scheduler.scoring.RandomPlacementNoise
 import org.opendc.simulator.compute.scheduler.timeshift.CarbonTimeshifter
 import java.time.InstantSource
 import java.util.random.RandomGenerator
@@ -58,6 +66,10 @@ import org.opendc.simulator.compute.scheduler.filters.SameHostFilter as EngineSa
 import org.opendc.simulator.compute.scheduler.filters.VCpuCapacityFilter as EngineVCpuCapacityFilter
 import org.opendc.simulator.compute.scheduler.filters.VCpuFilter as EngineVCpuFilter
 import org.opendc.simulator.compute.scheduler.filters.VGpuFilter as EngineVGpuFilter
+import org.opendc.simulator.compute.scheduler.scoring.DurationCarbonScorer as EngineDurationCarbonScorer
+import org.opendc.simulator.compute.scheduler.scoring.GreedyCarbonScorer as EngineGreedyCarbonScorer
+import org.opendc.simulator.compute.scheduler.scoring.RandomOrderScorer as EngineRandomOrderScorer
+import org.opendc.simulator.compute.scheduler.scoring.TaskScorer as EngineTaskScorer
 import org.opendc.simulator.compute.scheduler.timeshift.TaskStopper as EngineTaskStopper
 import org.opendc.simulator.compute.scheduler.weights.CoreRamWeigher as EngineCoreRamWeigher
 import org.opendc.simulator.compute.scheduler.weights.HostWeigher as EngineHostWeigher
@@ -81,7 +93,20 @@ public fun AllocationPolicySpec.toScheduler(
         is PrefabAllocationPolicySpec -> prefabName.policy.toScheduler(seeder, clock, numHosts)
         is FilterAllocationPolicySpec ->
             FilterScheduler(filters.map { it.toEngine() }, weighers.map { it.toEngine() }, numHosts, timeshift?.toEngine(clock))
+        is RegionAllocationPolicySpec -> RegionScheduler(filters.map { it.toEngine() }, picker.toEngine(clock), numHosts)
     }
+
+/** Builds the engine region picker for these settings. */
+private fun TaskScorerSpec.toEngine(clock: InstantSource): EngineTaskScorer =
+    when (this) {
+        is RandomOrderScorerSpec -> EngineRandomOrderScorer(seed)
+        GreedyCarbonScorerSpec -> EngineGreedyCarbonScorer()
+        is DurationCarbonScorerSpec -> EngineDurationCarbonScorer(nowWeight, forecastWeight, noise?.toEngine(clock))
+    }
+
+/** Builds the engine noise for these settings. */
+private fun PlacementNoiseSpec.toEngine(clock: InstantSource): RandomPlacementNoise =
+    RandomPlacementNoise(clock, seed, durationSigma, forecastError)
 
 /** Builds the engine [EngineTaskStopper] carried by timeshift settings, or null when absent. */
 internal fun SdkTaskStopper?.toEngine(

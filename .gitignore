@@ -129,3 +129,20 @@ opendc-experiments/opendc-experiments-m3sa/src/test/resources/outputs/*
 opendc-experiments/opendc-experiments-m3sa/src/test/resources/outputs
 opendc-experiments/opendc-experiments-m3sa/analysis.txt
 opendc-experiments/opendc-experiments-m3sa/src/test/resources/outputs/analysis.txt
+
+# Archive: earlier experiments and plots, kept locally only
+archive/
+
+# Processed carbon traces; the runs use the copies in experiments/inputs/traces/
+/processed/
+__pycache__/
+
+# Experiments: every run's topologies, experiment files, raw output and logs (run_e1.py, run_e2.py and run_e3.py
+# regenerate them)
+experiments/runs/
+
+# Workload traces (large; kept locally)
+/Workloads/
+
+# Personal editor settings
+.vscode/settings.json

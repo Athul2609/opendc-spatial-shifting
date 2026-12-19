@@ -51,6 +51,7 @@ internal class TaskRecordMaterializer(schema: MessageType) : RecordMaterializer<
     private var localDeferrable: Boolean = false
     private var localDeadline = -1L
     private var localNumFragments = -1
+    private var localAllowedRegions = mutableSetOf<String>()
 
     /**
      * Root converter for the record.
@@ -141,6 +142,7 @@ internal class TaskRecordMaterializer(schema: MessageType) : RecordMaterializer<
                                     localNumFragments = value
                                 }
                             }
+                        "allowed_regions" -> StringListConverter(localAllowedRegions)
                         else -> error("Unknown column $type")
                     }
                 }
@@ -160,6 +162,7 @@ internal class TaskRecordMaterializer(schema: MessageType) : RecordMaterializer<
                 localDeferrable = false
                 localDeadline = -1L
                 localNumFragments = -1
+                localAllowedRegions.clear()
             }
 
             override fun end() {}
@@ -183,9 +186,43 @@ internal class TaskRecordMaterializer(schema: MessageType) : RecordMaterializer<
             localDeferrable,
             localDeadline,
             localNumFragments,
+            if (localAllowedRegions.isEmpty()) emptySet() else localAllowedRegions.toSet(),
         )
 
     override fun getRootConverter(): GroupConverter = root
+
+    /**
+     * Helper class to read a list of strings (such as the allowed regions) into [values].
+     */
+    private class StringListConverter(private val values: MutableSet<String>) : GroupConverter() {
+        private val entryConverter =
+            object : PrimitiveConverter() {
+                override fun addBinary(value: Binary) {
+                    values.add(value.toStringUsingUTF8())
+                }
+            }
+
+        private val listGroupConverter =
+            object : GroupConverter() {
+                override fun getConverter(fieldIndex: Int): Converter {
+                    require(fieldIndex == 0)
+                    return entryConverter
+                }
+
+                override fun start() {}
+
+                override fun end() {}
+            }
+
+        override fun getConverter(fieldIndex: Int): Converter {
+            require(fieldIndex == 0)
+            return listGroupConverter
+        }
+
+        override fun start() {}
+
+        override fun end() {}
+    }
 
     /**
      * Helper class to convert parent and child relations and add them to [relations].

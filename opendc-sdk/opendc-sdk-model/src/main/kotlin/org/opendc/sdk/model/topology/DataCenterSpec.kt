@@ -28,12 +28,19 @@ import org.opendc.sdk.model.validation.ValidationIssue
 import org.opendc.sdk.model.validation.prefixed
 import org.opendc.sdk.model.validation.validateEach
 
+/**
+ * A data center: clusters of hosts that share a power source and a carbon trace.
+ *
+ * @property region The region the data center is in, or null if it has none. The region scheduler treats the data
+ *   centers of one region as one region.
+ */
 @Serializable
 public data class DataCenterSpec(
     public val clusters: List<ClusterSpec>,
     public val name: String = "DC",
     public val powerSource: PowerSourceSpec = PowerSourceSpec(),
     public val battery: BatterySpec? = null,
+    public val region: String? = null,
 ) : Validatable {
     override fun validate(): List<ValidationIssue> =
         buildList {

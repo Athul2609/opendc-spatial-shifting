@@ -70,14 +70,19 @@ import org.opendc.sdk.model.scheduler.AllocationPolicySpec
 import org.opendc.sdk.model.scheduler.ComputeHostFilterSpec
 import org.opendc.sdk.model.scheduler.CoreRamWeigherSpec
 import org.opendc.sdk.model.scheduler.DifferentHostFilterSpec
+import org.opendc.sdk.model.scheduler.DurationCarbonScorerSpec
 import org.opendc.sdk.model.scheduler.FilterAllocationPolicySpec
+import org.opendc.sdk.model.scheduler.GreedyCarbonScorerSpec
 import org.opendc.sdk.model.scheduler.HostFilterSpec
 import org.opendc.sdk.model.scheduler.HostWeigherSpec
 import org.opendc.sdk.model.scheduler.InstanceCountFilterSpec
 import org.opendc.sdk.model.scheduler.InstanceCountWeigherSpec
+import org.opendc.sdk.model.scheduler.PlacementNoiseSpec
 import org.opendc.sdk.model.scheduler.PrefabAllocationPolicySpec
 import org.opendc.sdk.model.scheduler.RamFilterSpec
 import org.opendc.sdk.model.scheduler.RamWeigherSpec
+import org.opendc.sdk.model.scheduler.RandomOrderScorerSpec
+import org.opendc.sdk.model.scheduler.RegionAllocationPolicySpec
 import org.opendc.sdk.model.scheduler.SameHostFilterSpec
 import org.opendc.sdk.model.scheduler.SchedulerPrefabSpec
 import org.opendc.sdk.model.scheduler.TaskStopperSpec
@@ -232,10 +237,26 @@ class RoundTripTest {
                     weighers = listOf(VCpuWeigherSpec(1.0)),
                     timeshift = TimeshiftSpec(taskStopper = TaskStopperSpec()),
                 ),
+                RegionAllocationPolicySpec(),
+                RegionAllocationPolicySpec(picker = GreedyCarbonScorerSpec),
+                RegionAllocationPolicySpec(picker = DurationCarbonScorerSpec(nowWeight = 0.0, forecastWeight = 1.0)),
+                RegionAllocationPolicySpec(
+                    picker = DurationCarbonScorerSpec(0.0, 1.0, PlacementNoiseSpec(durationSigma = 0.5, forecastError = 0.1, seed = 7)),
+                ),
+                RegionAllocationPolicySpec(picker = RandomOrderScorerSpec(seed = 7)),
             )
         return policies.map { policy ->
             dynamicTest(policy.toString()) { assertEquals(policy, roundTrip<AllocationPolicySpec>(policy)) }
         }
+    }
+
+    @Test
+    fun testRegionPolicyJsonNames() {
+        val json = """{"type": "region", "picker": {"type": "randomOrder", "seed": 3}}"""
+        assertEquals(
+            RegionAllocationPolicySpec(picker = RandomOrderScorerSpec(seed = 3)),
+            SdkJson.json.decodeFromString<AllocationPolicySpec>(json),
+        )
     }
 
     @TestFactory

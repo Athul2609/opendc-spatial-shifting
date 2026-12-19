@@ -1,0 +1,5 @@
+policy,saving_vs_p0_pct_median,saving_vs_p0_pct_q25,saving_vs_p0_pct_q75,oracle_captured_pct_median,oracle_captured_pct_q25,oracle_captured_pct_q75,p2_over_p1_pct_median,p2_over_p1_pct_q25,p2_over_p1_pct_q75,p2_over_p1_kg_median,p2_over_p1_kg_q25,p2_over_p1_kg_q75
+p1,38.97,30.69,44.96,57.2,51.21,60.13,,,,,,
+p2,39.03,31.08,45.46,57.56,52.64,60.64,0.6578,0.275,1.468,35.01,17.27,66.36
+best_single,62.27,49.36,92.32,97.02,91.47,100,,,,,,
+oracle,63.96,54.92,92.71,100,100,100,,,,,,

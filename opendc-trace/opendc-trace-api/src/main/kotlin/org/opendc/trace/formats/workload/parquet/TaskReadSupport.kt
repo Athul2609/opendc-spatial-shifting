@@ -29,6 +29,7 @@ import org.apache.parquet.io.api.RecordMaterializer
 import org.apache.parquet.schema.MessageType
 import org.apache.parquet.schema.Types
 import org.opendc.trace.TableColumn
+import org.opendc.trace.conv.TASK_ALLOWED_REGIONS
 import org.opendc.trace.conv.TASK_CHILDREN
 import org.opendc.trace.conv.TASK_CPU_CAPACITY
 import org.opendc.trace.conv.TASK_CPU_COUNT
@@ -70,6 +71,7 @@ internal class TaskReadSupport(private val projection: List<String>?) : ReadSupp
             "deferrable" to TASK_DEFERRABLE,
             "deadline" to TASK_DEADLINE,
             "num_fragments" to TASK_NUM_FRAGMENTS,
+            "allowed_regions" to TASK_ALLOWED_REGIONS,
         )
 
     override fun init(context: InitContext): ReadContext {

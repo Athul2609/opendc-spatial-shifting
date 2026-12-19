@@ -181,7 +181,7 @@ public class HostsProvisioningStep(
 
                 // Create hosts, they are connected to the powerMux when SimMachine is created
                 for (hostSpec in hostSpecs) {
-                    this.createHosts(ctx, engine, service, hostSpec, simCluster, clusterPowerDistributor, carbonNode)
+                    this.createHosts(ctx, engine, service, dataCenterSpec, hostSpec, simCluster, clusterPowerDistributor, carbonNode)
                 }
             }
         }
@@ -232,7 +232,11 @@ public class HostsProvisioningStep(
         if (carbonFragments != null) {
             carbonNode = CarbonNode(engine, carbonFragments, startTime)
             carbonNode.addReceiver(powerSource)
-            ctx.registry.register(serviceDomain, CarbonNode::class.java, carbonNode)
+            // The registry holds one carbon node, for time shifting; with several data centers it holds the first one.
+            // The hosts subscribe to the carbon node of their own data center directly.
+            if (!ctx.registry.hasService(serviceDomain, CarbonNode::class.java)) {
+                ctx.registry.register(serviceDomain, CarbonNode::class.java, carbonNode)
+            }
         }
 
         return carbonNode
@@ -299,6 +303,7 @@ public class HostsProvisioningStep(
         ctx: ProvisioningContext,
         engine: FlowEngine,
         service: ComputeService,
+        dataCenterSpec: DataCenterSpec,
         hostSpec: HostSpec,
         simCluster: SimCluster,
         powerDistributor: FlowDistributor,
@@ -353,11 +358,14 @@ public class HostsProvisioningStep(
                     embodiedCarbon,
                     expectedLifetime,
                     powerDistributor,
+                    region = dataCenterSpec.region,
                 )
 
             simHost.modelId = modelIds.getOrPut(simHost.model) { modelIds.size }
 
             carbonNode?.addReceiver(simHost.simMachine.psu)
+            // The region scheduler reads the carbon intensity and forecast of a region from its hosts
+            carbonNode?.addReceiver(simHost)
 
             require(simHosts.add(simHost)) { "Error when making Host $simHost" }
             service.addHost(simHost)

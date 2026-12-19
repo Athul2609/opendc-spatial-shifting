@@ -68,3 +68,30 @@ public data class FilterAllocationPolicySpec(
             addAll(timeshift?.validate().orEmpty().prefixed("timeshift"))
         }
 }
+
+/**
+ * Builds a two-level scheduler: a region picker chooses the region for each task, and a carbon-blind local scheduler
+ * in that region chooses the host.
+ *
+ * A region is a group of hosts that share one carbon trace, in practice the data centers of one region, in the order
+ * of the topology. Each region's local scheduler applies the [filters] to its own hosts and returns the first host with
+ * room for the task. The [picker] sees only region-level information (each region's carbon intensity now, its carbon
+ * forecast, and whether it has room) and scores the regions with room; the lowest score wins, ties go to the region
+ * that comes first. A task that finds no region with room waits until room appears.
+ *
+ * @property filters The eligibility predicates every local scheduler applies to its hosts.
+ * @property picker Scores the regions: [RandomOrderScorerSpec] (P0, carbon-blind), [GreedyCarbonScorerSpec] (P1) or
+ *   [DurationCarbonScorerSpec] (P2).
+ */
+@Serializable
+@SerialName("region")
+public data class RegionAllocationPolicySpec(
+    public val filters: List<HostFilterSpec> = listOf(ComputeHostFilterSpec),
+    public val picker: TaskScorerSpec = RandomOrderScorerSpec(),
+) : AllocationPolicySpec {
+    override fun validate(): List<ValidationIssue> =
+        buildList {
+            addAll(filters.validateEach("filters"))
+            addAll(picker.validate().prefixed("picker"))
+        }
+}

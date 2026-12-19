@@ -1,0 +1,10 @@
+row,SURF,Marconi
+Tasks,"194,917","73,882"
+Period,30 Jun 2022 to 01 Nov 2022 (124 d),31 Aug 2022 to 29 Sep 2022 (30 d)
+Mean task length (h),1.8,5.5
+"Demand, mean / peak (tasks at once if started on submission)",120 / 275,"573 / 1,572"
+"Running, mean / peak (single-zone runs)",120 / 275,573 / 980
+Load (busy host-hours / (hosts x hours)),43 %,58 %
+Hosts (total),277,980
+Host,"16 cores, 2.1 GHz","32 cores, 3.1 GHz + 4 GPUs"
+"Power, idle to max",CPU 32-180 W,CPU 225-525 W + GPU 4 x 50-300 W

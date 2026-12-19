@@ -22,6 +22,8 @@
 
 package org.opendc.sdk.runner.telemetry.sink
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.opendc.sdk.model.serialization.SdkJson
 import org.opendc.sdk.model.telemetry.OutputFileSpec
 import org.opendc.sdk.runner.telemetry.MetricExporter
@@ -71,6 +73,12 @@ public class ParquetSink
                 override val tables: Set<OutputFileSpec> = export.filesToExport.filterValues { it }.keys
 
                 override fun result(): SinkResult = ParquetOutput(base.resolve(partition))
+
+                // meta/scheduler.json: the scheduler's instrumentation, one number per counter
+                override fun schedulerStats(stats: Map<String, Number>) {
+                    val json = JsonObject(stats.mapValues { (_, value) -> JsonPrimitive(value) })
+                    Files.writeString(meta.resolve("scheduler.json"), json.toString())
+                }
             }
         }
     }

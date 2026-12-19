@@ -23,6 +23,8 @@
 package org.opendc.simulator.compute.infrastructure
 
 import org.opendc.common.units.DataSize
+import org.opendc.simulator.compute.carbon.CarbonNode
+import org.opendc.simulator.compute.carbon.CarbonReceiver
 import org.opendc.simulator.compute.machine.SimMachine
 import org.opendc.simulator.compute.models.GpuHostModel
 import org.opendc.simulator.compute.models.HostListener
@@ -45,6 +47,7 @@ import org.opendc.simulator.flow.graph.FlowDistributor
 import java.time.Duration
 import java.time.Instant
 import java.time.InstantSource
+import java.util.function.LongToDoubleFunction
 
 /**
  * A simulated physical host that runs [SimTask]s on a [SimMachine].
@@ -63,6 +66,7 @@ import java.time.InstantSource
  * @param embodiedCarbon The embodied carbon of the host.
  * @param expectedLifetime The expected lifetime of the host in years.
  * @param powerDistributor The power distributor to which the host is connected.
+ * @param region The region of the data center the host is in, or null if it has none.
  */
 public class SimHost(
     public val id: Int,
@@ -76,7 +80,8 @@ public class SimHost(
     private val embodiedCarbon: Double,
     private val expectedLifetime: Double,
     private val powerDistributor: FlowDistributor,
-) : AutoCloseable {
+    public val region: String? = null,
+) : AutoCloseable, CarbonReceiver {
     // ==================================================================================
     // Fields
     // Identity & configuration, state, tasks, scheduler bookkeeping, and telemetry bookkeeping.
@@ -156,6 +161,34 @@ public class SimHost(
      * to a scheduler; -1 until then. The model of a host does not change during a simulation.
      */
     public var modelId: Int = -1
+
+    /**
+     * The carbon intensity in gCO2/kWh of the power the host draws now, as pushed by the [CarbonNode] of its data
+     * center; 0 if it has none.
+     */
+    public var carbonIntensity: Double = 0.0
+        private set
+
+    /** The carbon trace of the data center of this host, or null if it has none. */
+    private var carbonSource: CarbonNode? = null
+
+    /**
+     * The time-weighted mean carbon intensity in gCO2/kWh forecast over the next [duration] ms, or the current
+     * [carbonIntensity] if the host has no carbon trace. An [error] makes it an imperfect forecast: the factor the true
+     * intensity is multiplied by, by lead time in whole hours.
+     */
+    public fun meanCarbonIntensity(
+        duration: Long,
+        error: LongToDoubleFunction? = null,
+    ): Double = carbonSource?.getMeanCarbonIntensity(duration, error) ?: carbonIntensity
+
+    /**
+     * What identifies the carbon trace of this host: its [region], since the data centers of a region share one
+     * trace, or its carbon trace itself when it has no region, or the host when it has neither. Hosts with the same key
+     * get the same carbon forecast, so a scheduler needs to look it up only once per key.
+     */
+    public val carbonKey: Any
+        get() = region ?: carbonSource ?: this
 
     private var lastReport = clock.millis()
     private var totalUptime = 0L
@@ -471,6 +504,26 @@ public class SimHost(
             counters.demand,
             counters.supply / gpuLimit,
         )
+    }
+
+    // ==================================================================================
+    // Carbon receiver
+    // The carbon intensity of the data center, which the region scheduler reads.
+    // ==================================================================================
+
+    override fun updateCarbonIntensity(carbonIntensity: Double) {
+        this.carbonIntensity = carbonIntensity
+    }
+
+    override fun setCarbonNode(carbonNode: CarbonNode?) {
+        this.carbonSource = carbonNode
+    }
+
+    override fun removeCarbonNode(carbonNode: CarbonNode?) {
+        if (carbonSource === carbonNode) {
+            carbonSource = null
+            carbonIntensity = 0.0
+        }
     }
 
     // ==================================================================================

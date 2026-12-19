@@ -24,6 +24,7 @@ package org.opendc.trace.formats.workload
 
 import org.opendc.trace.TableColumnType
 import org.opendc.trace.TableReader
+import org.opendc.trace.conv.TASK_ALLOWED_REGIONS
 import org.opendc.trace.conv.TASK_CHILDREN
 import org.opendc.trace.conv.TASK_CPU_CAPACITY
 import org.opendc.trace.conv.TASK_CPU_COUNT
@@ -80,9 +81,11 @@ internal class TaskTableReader(private val reader: LocalParquetReader<TaskParque
     private val colDeferrable = 11
     private val colDeadline = 12
     private val colNumFragments = 13
+    private val colAllowedRegions = 14
 
     private val typeParents = TableColumnType.Set(TableColumnType.Int)
     private val typeChildren = TableColumnType.Set(TableColumnType.Int)
+    private val typeAllowedRegions = TableColumnType.Set(TableColumnType.String)
 
     override fun resolve(name: String): Int {
         return when (name) {
@@ -100,6 +103,7 @@ internal class TaskTableReader(private val reader: LocalParquetReader<TaskParque
             TASK_DEFERRABLE -> colDeferrable
             TASK_DEADLINE -> colDeadline
             TASK_NUM_FRAGMENTS -> colNumFragments
+            TASK_ALLOWED_REGIONS -> colAllowedRegions
             else -> -1
         }
     }
@@ -199,6 +203,7 @@ internal class TaskTableReader(private val reader: LocalParquetReader<TaskParque
         return when (index) {
             colParents -> typeParents.convertTo(record.parents, elementType)
             colChildren -> typeChildren.convertTo(record.children, elementType)
+            colAllowedRegions -> typeAllowedRegions.convertTo(record.allowedRegions, elementType)
             else -> throw IllegalArgumentException("Invalid column")
         }
     }

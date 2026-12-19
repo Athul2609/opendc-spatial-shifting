@@ -37,6 +37,7 @@ import org.opendc.trace.conv.FRAGMENT_DURATION
 import org.opendc.trace.conv.FRAGMENT_GPU_USAGE
 import org.opendc.trace.conv.TABLE_FRAGMENTS
 import org.opendc.trace.conv.TABLE_TASKS
+import org.opendc.trace.conv.TASK_ALLOWED_REGIONS
 import org.opendc.trace.conv.TASK_CHILDREN
 import org.opendc.trace.conv.TASK_CPU_CAPACITY
 import org.opendc.trace.conv.TASK_CPU_COUNT
@@ -141,6 +142,7 @@ public class ComputeWorkloadLoader(
         val childrenCol = reader.resolve(TASK_CHILDREN)
         val deferrableCol = reader.resolve(TASK_DEFERRABLE)
         val deadlineCol = reader.resolve(TASK_DEADLINE)
+        val allowedRegionsCol = reader.resolve(TASK_ALLOWED_REGIONS)
 
         val entries = mutableListOf<SimTask>()
 
@@ -175,6 +177,10 @@ public class ComputeWorkloadLoader(
                 val parentsOutput: IntArray? = if (parents.isNullOrEmpty()) null else parents.toIntArray()
                 val childrenOutput: IntArray? = if (children.isNullOrEmpty()) null else children.toIntArray()
 
+                val allowedRegions = reader.getSet(allowedRegionsCol, String::class.java)
+                val allowedRegionsOutput: Array<String>? =
+                    if (allowedRegions.isNullOrEmpty()) null else allowedRegions.toTypedArray()
+
                 var deferrable = reader.getBoolean(deferrableCol)
                 var deadline = reader.getLong(deadlineCol)
                 if (deferAll) {
@@ -200,6 +206,7 @@ public class ComputeWorkloadLoader(
                         Timestamp.ofEpochMs(deadline),
                         parentsOutput,
                         childrenOutput,
+                        allowedRegionsOutput,
                     ),
                 )
             }

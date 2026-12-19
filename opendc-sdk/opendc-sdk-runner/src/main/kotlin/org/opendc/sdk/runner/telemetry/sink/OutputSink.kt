@@ -54,4 +54,10 @@ public interface SinkSession {
 
     /** The result harvested after the run completes, or `null` if the sink produces none. */
     public fun result(): SinkResult?
+
+    /**
+     * Receives the scheduler's instrumentation once the run has completed: placement attempts, placements and the time
+     * spent placing tasks. A sink that does not store it ignores it.
+     */
+    public fun schedulerStats(stats: Map<String, Number>) {}
 }

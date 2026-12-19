@@ -57,6 +57,7 @@ public class SimTask(
     public var deadline: Timestamp,
     parents: IntArray?,
     children: IntArray?,
+    allowedRegions: Array<String>? = null,
 ) {
     // ==================================================================================
     // Fields
@@ -93,6 +94,19 @@ public class SimTask(
      * Never mutated after construction, so unlike [parents] this can be a `val`.
      */
     public val children: IntArray? = if (children == null || children.isEmpty()) null else children
+
+    /**
+     * The regions this task may run in (a region restriction), matched against [SimHost.region]. `null` means any
+     * region. Honoured by the [org.opendc.simulator.compute.scheduler.RegionScheduler].
+     */
+    public val allowedRegions: Array<String>? =
+        if (allowedRegions == null || allowedRegions.isEmpty()) null else allowedRegions
+
+    /** Whether this task may run in [region]; always true for a task without a region restriction. */
+    public fun allowsRegion(region: String?): Boolean {
+        val allowed = allowedRegions ?: return true
+        return region != null && region in allowed
+    }
 
     /**
      * The service this task is submitted to. Set by [ComputeService.submitTask].

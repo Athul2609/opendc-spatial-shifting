@@ -33,6 +33,7 @@ import org.opendc.trace.conv.FRAGMENT_CPU_USAGE
 import org.opendc.trace.conv.FRAGMENT_DURATION
 import org.opendc.trace.conv.TABLE_FRAGMENTS
 import org.opendc.trace.conv.TABLE_TASKS
+import org.opendc.trace.conv.TASK_ALLOWED_REGIONS
 import org.opendc.trace.conv.TASK_CHILDREN
 import org.opendc.trace.conv.TASK_CPU_CAPACITY
 import org.opendc.trace.conv.TASK_CPU_COUNT
@@ -99,6 +100,7 @@ public class WorkloadTraceFormat : TraceFormat {
                         TableColumn(TASK_CHILDREN, TableColumnType.Set(TableColumnType.String)),
                         TableColumn(TASK_DEFERRABLE, TableColumnType.Boolean),
                         TableColumn(TASK_DEADLINE, TableColumnType.Long),
+                        TableColumn(TASK_ALLOWED_REGIONS, TableColumnType.Set(TableColumnType.String)),
                     ),
                 )
             TABLE_FRAGMENTS ->

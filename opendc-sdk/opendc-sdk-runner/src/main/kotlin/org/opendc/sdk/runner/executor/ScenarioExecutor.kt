@@ -28,6 +28,7 @@ import org.opendc.sdk.model.scenario.ScenarioSpec
 import org.opendc.sdk.model.scheduler.AllocationPolicySpec
 import org.opendc.sdk.model.scheduler.FilterAllocationPolicySpec
 import org.opendc.sdk.model.scheduler.PrefabAllocationPolicySpec
+import org.opendc.sdk.model.scheduler.RegionAllocationPolicySpec
 import org.opendc.sdk.model.scheduler.TimeshiftSpec
 import org.opendc.sdk.model.telemetry.OutputFileSpec
 import org.opendc.sdk.model.topology.TopologySpec
@@ -48,6 +49,7 @@ import org.opendc.simulator.compute.carbon.CarbonNode
 import org.opendc.simulator.compute.carbon.CarbonReceiver
 import org.opendc.simulator.compute.scheduler.ComputeScheduler
 import org.opendc.simulator.compute.scheduler.FilterScheduler
+import org.opendc.simulator.compute.scheduler.InstrumentedScheduler
 import org.opendc.simulator.compute.service.ComputeService
 import org.opendc.simulator.kotlin.SimulationCoroutineScope
 import org.opendc.simulator.kotlin.runSimulation
@@ -111,6 +113,11 @@ private class ScenarioRun(
         connectCarbonNode()
 
         service.replay(clock, workload, scenario.failureModel, seed, resources::resolve)
+
+        // Instrumentation of the placement decisions, for the sinks that keep it
+        (engine.resolve(ComputeScheduler::class.java) as? InstrumentedScheduler)?.stats()?.let { stats ->
+            sessions.forEach { it.schedulerStats(stats) }
+        }
         return RunResult(seed, sessions.mapNotNull { it.result() })
     }
 
@@ -195,6 +202,7 @@ private fun AllocationPolicySpec.timeshift(): TimeshiftSpec? =
     when (this) {
         is PrefabAllocationPolicySpec -> prefabName.policy.timeshift()
         is FilterAllocationPolicySpec -> timeshift
+        is RegionAllocationPolicySpec -> null
     }
 
 private fun TopologySpec.gpuCount(): Int = datacenters!!.flatMap { dc -> dc.clusters.flatMap { it.hosts } }.maxOf { it.gpu?.count ?: 0 }
